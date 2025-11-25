@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimización de Cortes de Madera</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #121212;
+            color: #FFFFFF;
+            line-height: 1.6;
+        }
+        h1, h2, h3 {
+            color: #FFFFFF;
+            text-align: center;
+        }
+        form {
+            max-width: 600px;
+            margin: auto;
+            background-color: #1E1E1E;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #333333;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            color: #FFFFFF;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            background-color: #2A2A2A;
+            color: #FFFFFF;
+            border: 1px solid #555555;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            border-color: #8B4513;
+            outline: none;
+        }
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            background-color: #8B4513;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #A0522D;
+        }
+        #resultado {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #333333;
+            background-color: #1E1E1E;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        .corte-item {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .corte-item input {
+            flex: 1;
+            min-width: 100px;
+        }
+        .remove-btn {
+            background-color: #FF6B6B;
+            color: #FFFFFF;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .remove-btn:hover {
+            background-color: #CC5555;
+        }
+        @media (max-width: 600px) {
+            body { margin: 10px; }
+            form { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Optimización de Cortes de Madera</h1>
+    <p style="text-align: center; color: #CCCCCC;">Ingresa los datos de la placa y agrega cortes para calcular el uso.</p>
+    
+    <form id="formulario">
+        <h2>1) Datos de la Placa</h2>
+        <label>Material: <select id="materialPlaca" required>
+            <option value="melamina">Melamina</option>
+            <option value="pino">Pino</option>
+            <option value="terciado">Terciado</option>
+        </select></label>
+        <label>Unidad: <select id="unidad">
+            <option value="cm">Centímetros (cm)</option>
+            <option value="mm">Milímetros (mm)</option>
+        </select></label>
+        <label>Ancho de la placa: <input type="number" id="anchoPlaca" step="0.01" required></label>
+        <label>Alto de la placa: <input type="number" id="altoPlaca" step="0.01" required></label>
+        
+        <h2>2) Cortes (Agrega los que necesites)</h2>
+        <div id="cortesDinamicos"></div>
+        <button type="button" onclick="agregarCorte()">Agregar Corte</button>
+        
+        <button type="button" onclick="calcularOptimizacion()">Calcular Optimización</button>
+    </form>
+    
+    <div id="resultado" style="display: none;">
+        <h2>Resultado de la Optimización</h2>
+        <div id="resumen">
+            <p><strong>Placa:</strong> <span id="resMaterial"></span> - <span id="resTamano"></span></p>
+            <p><strong>Área Total de la Placa:</strong> <span id="resAreaTotal"></span></p>
+            <p><strong>Área Utilizada:</strong> <span id="resAreaUsada"></span></p>
+            <p><strong>Proporción Decimal:</strong> <span id="resDecimal"></span></p>
+            <p><strong>Porcentaje Utilizado:</strong> <span id="resPorcentaje"></span></p>
+            <p><strong>Área Residual:</strong> <span id="resResidual"></span></p>
+            <p><strong>Detalle de Cortes:</strong></p>
+            <ul id="detalleCortes"></ul>
+        </div>
+    </div>
+
+    <script>
+        let corteCounter = 0;
+
+        function agregarCorte() {
+            corteCounter++;
+            const container = document.getElementById('cortesDinamicos');
+            const div = document.createElement('div');
+            div.className = 'corte-item';
+            div.innerHTML = `
+                <input type="number" placeholder="Cantidad" step="1" id="cantidad${corteCounter}" min="1">
+                <input type="number" placeholder="Ancho" step="0.01" id="anchoCorte${corteCounter}">
+                <input type="number" placeholder="Alto" step="0.01" id="altoCorte${corteCounter}">
+                <select id="materialCorte${corteCounter}">
+                    <option value="">Material (opcional)</option>
+                    <option value="melamina">Melamina</option>
+                    <option value="pino">Pino</option>
+                    <option value="terciado">Terciado</option>
+                </select>
+                <button type="button" class="remove-btn" onclick="removerCorte(this)">Quitar</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removerCorte(btn) {
+            btn.parentElement.remove();
+        }
+
+        function calcularOptimizacion() {
+            const unidad = document.getElementById('unidad').value;
+            const anchoPlaca = parseFloat(document.getElementById('anchoPlaca').value);
+            const altoPlaca = parseFloat(document.getElementById('altoPlaca').value);
+            const materialPlaca = document.getElementById('materialPlaca').value;
+
+            if (!anchoPlaca || !altoPlaca) {
+                alert('Ingresa ancho y alto de la placa.');
+                return;
+            }
+
+            // Área total de la placa (si unidad es mm, convertir a cm para consistencia)
+            let areaTotal = anchoPlaca * altoPlaca;
+            if (unidad === 'mm') {
+                areaTotal /= 100; // mm² a cm²
+            }
+
+            let areaUsada = 0;
+            const detalleCortes = [];
+
+            for (let i = 1; i <= corteCounter; i++) {
+                const cantidad = parseFloat(document.getElementById(`cantidad${i}`)?.value) || 0;
+                const anchoCorte = parseFloat(document.getElementById(`anchoCorte${i}`)?.value) || 0;
+                const altoCorte = parseFloat(document.getElementById(`altoCorte${i}`)?.value) || 0;
+                const materialCorte = document.getElementById(`materialCorte${i}`)?.value || 'N/A';
+
+                if (cantidad && anchoCorte && altoCorte) {
+                    let areaCorte = anchoCorte * altoCorte;
+                    if (unidad === 'mm') {
+                        areaCorte /= 100; // mm² a cm²
+                    }
+                    const areaGrupo = areaCorte * cantidad;
+                    areaUsada += areaGrupo;
+                    detalleCortes.push(`${cantidad} cortes de ${anchoCorte}x${altoCorte} ${unidad} (${materialCorte}): ${areaGrupo.toFixed(2)} cm²`);
+                }
+            }
+
+            const decimal = (areaUsada / areaTotal).toFixed(5);
+            const porcentaje = (areaUsada / areaTotal * 100).toFixed(2);
+            const residual = areaTotal - areaUsada;
+
+            // Llenar resultados
+            document.getElementById('resMaterial').textContent = materialPlaca;
+            document.getElementById('resTamano').textContent = `${anchoPlaca}x${altoPlaca} ${unidad}`;
+            document.getElementById('resAreaTotal').textContent = `${areaTotal.toFixed(2)} cm²`;
+            document.getElementById('resAreaUsada').textContent = `${areaUsada.toFixed(2)} cm²`;
+            document.getElementById('resDecimal').textContent = decimal;
+            document.getElementById('resPorcentaje').textContent = `${porcentaje}%`;
+            document.getElementById('resResidual').textContent = `${residual.toFixed(2)} cm²`;
+
+            const ul = document.getElementById('detalleCortes');
+            ul.innerHTML = '';
+            detalleCortes.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                ul.appendChild(li);
+            });
+
+            document.getElementById('resultado').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
